@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>XML Parser Demo</title>
+  <title>GPX to map</title>
   <style>
     body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;margin:24px}
     label{display:block;margin-bottom:8px}
@@ -14,14 +14,10 @@
   </style>
 </head>
 <body>
-  <h1>XML Parser (DOMParser)</h1>
-
-  <label for="file">Select an XML file:</label>
+  <label for="file">Select a GPX file:</label>
   <input id="file" type="file" accept=".gpx,text/xml,application/xml">
 
   <div id="info" aria-live="polite" style="margin-top:16px"></div>
-  <h2>Serialized XML</h2>
-  <pre id="output">No file loaded.</pre>
   <div><svg id="svgContainer" width="1500" height="1500" viewBox="0 0 1500 1500" xmlns="http://www.w3.org/2000/svg"></svg></div>
   <button id="downloadSvgBtn" style="margin-top:12px;display:none">Download SVG</button>
 
@@ -87,7 +83,7 @@
     function drawPathAsSVG(coords, options = {}) {
       if (!coords || coords.length === 0)
         return;
-      
+
       const width = document.getElementById('svgContainer').getAttribute("width")
       const height = document.getElementById('svgContainer').getAttribute("height")
       const divider = options.divider || 1;
