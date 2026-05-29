@@ -22,7 +22,7 @@
   <div id="info" aria-live="polite" style="margin-top:16px"></div>
   <h2>Serialized XML</h2>
   <pre id="output">No file loaded.</pre>
-  <div id="svgContainer"></div>
+  <div><svg id="svgContainer" width="1500" height="1500" viewBox="0 0 1500 1500" xmlns="http://www.w3.org/2000/svg"></svg></div>
   <button id="downloadSvgBtn" style="margin-top:12px;display:none">Download SVG</button>
 
   <script>
@@ -85,27 +85,28 @@
 
     // Draws a path from a list of [x, y] coordinates as SVG
     function drawPathAsSVG(coords, options = {}) {
-      if (!coords || coords.length === 0) return;
-      const width = options.width || 500;
-      const height = options.height || 500;
+      if (!coords || coords.length === 0)
+        return;
+      
+      const width = document.getElementById('svgContainer').getAttribute("width")
+      const height = document.getElementById('svgContainer').getAttribute("height")
       const divider = options.divider || 1;
       // Build SVG path string
       const pathData = coords.map((pt, i) => (i === 0 ? `M${pt.x/divider+width/2},${-pt.y/divider+height/2}` : `L${pt.x/divider+width/2},${-pt.y/divider+height/2}`)).join(' ');
-      const svg = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
-        <path d="${pathData}" fill="none" stroke="blue" stroke-width="2" />
-      </svg>`;
-      document.getElementById('svgContainer').innerHTML = svg;
-      // Store SVG for download
-      window._lastSVG = svg;
+
+      var path = document.getElementById('svgContainer').appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path'))
+      path.setAttribute('d', pathData)
+      path.setAttribute('fill', 'none')
+      path.setAttribute('stroke', 'blue')
+      path.setAttribute('stroke-width', 2)
+      
       // Show download button
       document.getElementById('downloadSvgBtn').style.display = '';
     }
 
     // Download SVG button logic
     document.getElementById('downloadSvgBtn').addEventListener('click', function() {
-      const svg = window._lastSVG;
-      if (!svg) return;
-      const blob = new Blob([svg], {type: 'image/svg+xml'});
+      const blob = new Blob([document.getElementById('svgContainer').parentElement.innerHTML], {type: 'image/svg+xml'});
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -158,8 +159,9 @@
     const kaksiPiia = 2 * Math.PI;
     const bearingRad = (theta + kaksiPiia) % kaksiPiia;
 
-    return bearingRad;*/
-}
+    return bearingRad;
+  }*/
+
   </script>
 </body>
 </html>
