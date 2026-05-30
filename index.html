@@ -17,14 +17,49 @@
   <label for="file">Select a GPX file:</label>
   <input id="file" type="file" accept=".gpx,text/xml,application/xml">
 
+  <label for="imgFile">Select an image file:</label>
+  <input id="imgFile" type="file" accept="image/*">
+
+  <label for="mapWidth">Map width (mm):</label>
+  <input id="mapWidth" type="number" min="1" value="210">
+
+  <label for="mapScale">Map scale</label>
+  1:<input id="mapScale" type="number" min="1" value="10000">
+
   <div id="info" aria-live="polite" style="margin-top:16px"></div>
-  <div><svg id="svgContainer" width="1500" height="1500" viewBox="0 0 1500 1500" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  <div><svg id="svgContainer" width="1500" height="1500" viewBox="0 0 1500 1500" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" style="border:1px solid black"></svg></div>
   <button id="downloadSvgBtn" style="margin-top:12px;display:none">Download SVG</button>
+  
+
 
   <script>
     const input = document.getElementById('file');
+    const imgInput = document.getElementById('imgFile');
     const output = document.getElementById('output');
     const info = document.getElementById('info');
+
+    imgInput.addEventListener('change', () => {
+      const f = imgInput.files && imgInput.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const dataUrl = ev.target.result;
+        const svg = document.getElementById('svgContainer');
+        // Remove previous image if any 
+        const oldImg = svg.querySelector('image[data-img="true"]');
+        if (oldImg) svg.removeChild(oldImg);
+        // Create SVG <image> element
+        const imgElem = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+        imgElem.setAttribute('xlink:href', dataUrl);
+        imgElem.setAttribute('x', 0);
+        imgElem.setAttribute('y', 0);
+        imgElem.setAttribute('width', svg.getAttribute('width'));
+        imgElem.setAttribute('height', svg.getAttribute('height'));
+        imgElem.setAttribute('data-img', 'true');
+        svg.insertBefore(imgElem, svg.firstChild); // Put image at the bottom
+      };
+      reader.readAsDataURL(f);
+    });
 
     input.addEventListener('change', () => {
       const f = input.files && input.files[0];
@@ -68,7 +103,7 @@
           info.innerHTML += `<br><span class="err">No <code>&lt;rtept&gt;</code> or <code>&lt;trkpt&gt;</code> elements found.</span>`;
           return;
         }
-        drawPathAsSVG(convertToCartesian(xmlCoord), {width:1500,height:1500,divider: 2});
+        drawPathAsSVG(convertToCartesian(xmlCoord), {width:1500,height:1500,divider: document.getElementById('mapWidth').value / 1000 * document.getElementById('mapScale').value / 1500});
 
       };
 
