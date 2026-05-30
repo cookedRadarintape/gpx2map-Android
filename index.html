@@ -50,7 +50,7 @@
         if (oldImg) svg.removeChild(oldImg);
         // Create SVG <image> element
         const imgElem = document.createElementNS('http://www.w3.org/2000/svg', 'image');
-        imgElem.setAttribute('xlink:href', dataUrl);
+        imgElem.setAttribute('href', dataUrl);
         imgElem.setAttribute('x', 0);
         imgElem.setAttribute('y', 0);
         imgElem.setAttribute('width', svg.getAttribute('width'));
@@ -137,7 +137,13 @@
 
     // Download SVG button logic
     document.getElementById('downloadSvgBtn').addEventListener('click', function() {
-      const blob = new Blob([document.getElementById('svgContainer').parentElement.innerHTML], {type: 'image/svg+xml'});
+      var svgElement = document.getElementById('svgContainer').cloneNode(true);
+      var image = svgElement.getElementsByTagNameNS('http://www.w3.org/2000/svg', 'image')[0];
+      if(image) {
+        image.setAttribute("xlink:href", image.getAttribute("href"));
+        image.removeAttribute("href");
+      }
+      const blob = new Blob([svgElement.outerHTML], {type: 'image/svg+xml'});
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
