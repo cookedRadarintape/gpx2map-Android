@@ -17,6 +17,9 @@
   <h1>Natural constants</h1>
   <label for="earthR">Earth radius (m):</label>
   <input id="earthR" type="number" min="1" value="6371000">
+  <label for="poleLat">Magnetic pole coordinates (degrees):</label>
+  Lat:<input id="poleLat" type="number" min="-180" max="180" value="86">
+  Lon:<input id="poleLon" type="number" min="-180" max="180" value="166">
   <h1>Map</h1>
   <label for="imgFile">Select a map image file:</label>
   <input id="imgFile" type="file" accept="image/*">
@@ -113,7 +116,19 @@
           return;
         }
         var track = {};
-        track.elem = drawPathAsSVG(convertToCartesian(xmlCoord), {width:1500,height:1500,divider: document.getElementById('mapWidth').value / 1000 * document.getElementById('mapScale').value / 1500});
+        var svgWidth = document.getElementById('svgContainer').getAttribute('width');
+        track.elem = drawPathAsSVG(convertToCartesian(xmlCoord), {divider: document.getElementById('mapWidth').value / 1000 * document.getElementById('mapScale').value / svgWidth});
+        track.transX = svgWidth / 2;
+        track.transY = document.getElementById('svgContainer').getAttribute('height') / 2;
+        track.bearingCorr = -calcBearing(
+          xmlCoord[0].getAttribute('lat') * Math.PI / 180, 
+          xmlCoord[0].getAttribute('lon') * Math.PI / 180, 
+          document.getElementById('poleLat').value * Math.PI / 180, 
+          document.getElementById('poleLon').value * Math.PI / 180
+        ) * 180 / Math.PI;
+        track.rotation = 0;
+        track.scale = 1;
+        setTrackTransform(track);
         tracks.push(track);
 
       };
@@ -125,16 +140,18 @@
       reader.readAsText(f, 'utf-8');
     });
 
+    function setTrackTransform(track) {
+      track.elem.setAttribute('transform', `translate(${track.transX}, ${track.transY}) rotate(${track.rotation + track.bearingCorr}) scale(${track.scale})`);
+    }
+
     // Draws a path from a list of [x, y] coordinates as SVG
     function drawPathAsSVG(coords, options = {}) {
       if (!coords || coords.length === 0)
         return;
 
-      const width = document.getElementById('svgContainer').getAttribute("width")
-      const height = document.getElementById('svgContainer').getAttribute("height")
       const divider = options.divider || 1;
       // Build SVG path string
-      const pathData = coords.map((pt, i) => (i === 0 ? `M${pt.x/divider+width/2},${-pt.y/divider+height/2}` : `L${pt.x/divider+width/2},${-pt.y/divider+height/2}`)).join(' ');
+      const pathData = coords.map((pt, i) => (i === 0 ? `M${pt.x/divider},${-pt.y/divider}` : `L${pt.x/divider},${-pt.y/divider}`)).join(' ');
 
       var path = document.getElementById('svgContainer').appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path'))
       path.setAttribute('d', pathData)
@@ -194,7 +211,7 @@
       return cartesianCoords;
     }
 
-    /*function laskeSuuntimaRadiaaneina(phi1, lambda1, phi2, lambda2) {
+    function calcBearing(phi1, lambda1, phi2, lambda2) {
     const deltaLambda = lambda2 - lambda1;
 
     // Suuntiman kaavan komponentit
@@ -210,7 +227,7 @@
     const bearingRad = (theta + kaksiPiia) % kaksiPiia;
 
     return bearingRad;
-  }*/
+  }
 
   </script>
 </body>
