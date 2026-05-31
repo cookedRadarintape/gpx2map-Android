@@ -32,7 +32,11 @@
 
   <h1>GPX file</h1>
   <label for="file">Select a GPX file:</label>
-  <input id="file" type="file" accept=".gpx,text/xml,application/xml">
+  <input id="file" type="file" accept=".gpx,text/xml,application/xml"><br><br>
+
+  <table id="trackTable">
+    <tr><th>Name</th><th>Scale</th><th>Rotation</th><th>X Translation</th><th>Y Translation</th></tr>
+  </table>
 
   <h1>Result</h1>
   <div id="info" aria-live="polite" style="margin-top:16px"></div>
@@ -128,9 +132,30 @@
         ) * 180 / Math.PI;
         track.rotation = 0;
         track.scale = 1;
+        track.name = f.name;
         setTrackTransform(track);
         tracks.push(track);
 
+        document.getElementById('trackTable').appendChild(tableRow = document.createElement('tr'));
+        tableRow.appendChild(makeTrackTableCell(track.name, (ev) => {
+          track.name = ev.target.value;
+        }));
+        tableRow.appendChild(makeTrackTableCell(track.scale, (ev) => {
+          track.scale = parseFloat(ev.target.value) || 1;
+          setTrackTransform(track);
+        }));
+        tableRow.appendChild(makeTrackTableCell(track.rotation, (ev) => {
+          track.rotation = parseFloat(ev.target.value) || 0;
+          setTrackTransform(track);
+        }));
+        tableRow.appendChild(makeTrackTableCell(track.transX, (ev) => {
+          track.transX = parseFloat(ev.target.value) || 0;
+          setTrackTransform(track);
+        }));
+        tableRow.appendChild(makeTrackTableCell(track.transY, (ev) => {
+          track.transY = parseFloat(ev.target.value) || 0;
+          setTrackTransform(track);
+        }));
       };
 
       reader.onerror = () => {
@@ -142,6 +167,15 @@
 
     function setTrackTransform(track) {
       track.elem.setAttribute('transform', `translate(${track.transX}, ${track.transY}) rotate(${track.rotation + track.bearingCorr}) scale(${track.scale})`);
+    }
+
+    function makeTrackTableCell(value, onchange) {
+      const td = document.createElement('td');
+      const input = document.createElement('input');
+      input.value = value;
+      input.addEventListener('change', onchange);
+      td.appendChild(input);
+      return td;
     }
 
     // Draws a path from a list of [x, y] coordinates as SVG
@@ -158,6 +192,7 @@
       path.setAttribute('fill', 'none')
       path.setAttribute('stroke', 'blue')
       path.setAttribute('stroke-width', 2)
+      path.setAttribute('vector-effect', 'non-scaling-stroke'); // Keep stroke width constant when scaling
       
       // Show download button
       document.getElementById('downloadSvgBtn').style.display = '';
