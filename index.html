@@ -35,7 +35,7 @@
   <input id="file" type="file" accept=".gpx,text/xml,application/xml"><br><br>
 
   <table id="trackTable">
-    <tr><th>Name</th><th>Scale</th><th>Rotation</th><th>X Translation</th><th>Y Translation</th></tr>
+    <tr><th>Name</th><th>Colour</th><th>Scale</th><th>Rotation</th><th>X Translation</th><th>Y Translation</th></tr>
   </table>
 
   <h1>Result</h1>
@@ -133,26 +133,31 @@
         track.rotation = 0;
         track.scale = 1;
         track.name = f.name;
+        track.color = 'blue';
         setTrackTransform(track);
         tracks.push(track);
 
         document.getElementById('trackTable').appendChild(tableRow = document.createElement('tr'));
-        tableRow.appendChild(makeTrackTableCell(track.name, (ev) => {
+        tableRow.appendChild(makeTrackTableCell(track.name, 'text', (ev) => {
           track.name = ev.target.value;
         }));
-        tableRow.appendChild(makeTrackTableCell(track.scale, (ev) => {
+        tableRow.appendChild(makeTrackTableCell(track.color, 'color', (ev) => {
+          track.color = ev.target.value;
+          track.elem.setAttribute('stroke', track.color);
+        }));
+        tableRow.appendChild(makeTrackTableCell(track.scale, 'number', (ev) => {
           track.scale = parseFloat(ev.target.value) || 1;
           setTrackTransform(track);
         }));
-        tableRow.appendChild(makeTrackTableCell(track.rotation, (ev) => {
+        tableRow.appendChild(makeTrackTableCell(track.rotation, 'number', (ev) => {
           track.rotation = parseFloat(ev.target.value) || 0;
           setTrackTransform(track);
         }));
-        tableRow.appendChild(makeTrackTableCell(track.transX, (ev) => {
+        tableRow.appendChild(makeTrackTableCell(track.transX, 'number', (ev) => {
           track.transX = parseFloat(ev.target.value) || 0;
           setTrackTransform(track);
         }));
-        tableRow.appendChild(makeTrackTableCell(track.transY, (ev) => {
+        tableRow.appendChild(makeTrackTableCell(track.transY, 'number', (ev) => {
           track.transY = parseFloat(ev.target.value) || 0;
           setTrackTransform(track);
         }));
@@ -169,10 +174,11 @@
       track.elem.setAttribute('transform', `translate(${track.transX}, ${track.transY}) rotate(${track.rotation + track.bearingCorr}) scale(${track.scale})`);
     }
 
-    function makeTrackTableCell(value, onchange) {
+    function makeTrackTableCell(value, inputType,onchange) {
       const td = document.createElement('td');
       const input = document.createElement('input');
       input.value = value;
+      input.type = inputType;
       input.addEventListener('change', onchange);
       td.appendChild(input);
       return td;
