@@ -14,6 +14,9 @@
   </style>
 </head>
 <body>
+  <h1>Natural constants</h1>
+  <label for="earthR">Earth radius (m):</label>
+  <input id="earthR" type="number" min="1" value="6371000">
   <h1>Map</h1>
   <label for="imgFile">Select a map image file:</label>
   <input id="imgFile" type="file" accept="image/*">
@@ -36,6 +39,7 @@
 
 
   <script>
+    const earthRInput = document.getElementById('earthR');
     const input = document.getElementById('file');
     const imgInput = document.getElementById('imgFile');
     const output = document.getElementById('output');
@@ -160,7 +164,7 @@
     });
 
     function convertToCartesian(xmlCoord) {
-      const R = 6371000; // Earth radius in meters
+      const R = parseFloat(earthRInput.value); // Earth radius in meters
 
       var phi, lambda, x, y, xr;
       var origin;
