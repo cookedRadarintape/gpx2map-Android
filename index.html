@@ -64,15 +64,30 @@
         // Remove previous image if any 
         const oldImg = svg.querySelector('image[data-img="true"]');
         if (oldImg) svg.removeChild(oldImg);
+
+        var img = new Image();
+        img.src=dataUrl;
+        const maxDim = Math.max(img.width, img.height);
+        var width = img.width / maxDim * 1500;
+        var height = img.height / maxDim * 1500;
+
+        if(isNaN(width) || isNaN(height)) {
+          width = 1500;
+          height = 1500;
+        }
+
         // Create SVG <image> element
         const imgElem = document.createElementNS('http://www.w3.org/2000/svg', 'image');
         imgElem.setAttribute('href', dataUrl);
         imgElem.setAttribute('x', 0);
         imgElem.setAttribute('y', 0);
-        imgElem.setAttribute('width', svg.getAttribute('width'));
-        imgElem.setAttribute('height', svg.getAttribute('height'));
+        imgElem.setAttribute('width', width);
+        imgElem.setAttribute('height', height);
         imgElem.setAttribute('data-img', 'true');
         svg.insertBefore(imgElem, svg.firstChild); // Put image at the bottom
+        svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+        svg.setAttribute('width', width);
+        svg.setAttribute('height', height);
       };
       reader.readAsDataURL(f);
     });
