@@ -45,6 +45,8 @@
     const output = document.getElementById('output');
     const info = document.getElementById('info');
 
+    var tracks = [];
+
     imgInput.addEventListener('change', () => {
       const f = imgInput.files && imgInput.files[0];
       if (!f) return;
@@ -110,7 +112,9 @@
           info.innerHTML += `<br><span class="err">No <code>&lt;rtept&gt;</code> or <code>&lt;trkpt&gt;</code> elements found.</span>`;
           return;
         }
-        drawPathAsSVG(convertToCartesian(xmlCoord), {width:1500,height:1500,divider: document.getElementById('mapWidth').value / 1000 * document.getElementById('mapScale').value / 1500});
+        var track = {};
+        track.elem = drawPathAsSVG(convertToCartesian(xmlCoord), {width:1500,height:1500,divider: document.getElementById('mapWidth').value / 1000 * document.getElementById('mapScale').value / 1500});
+        tracks.push(track);
 
       };
 
@@ -140,6 +144,8 @@
       
       // Show download button
       document.getElementById('downloadSvgBtn').style.display = '';
+
+      return path;
     }
 
     // Download SVG button logic
