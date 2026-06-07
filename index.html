@@ -104,7 +104,6 @@
         const parser = new DOMParser();
         const doc = parser.parseFromString(text, 'application/xml');
 
-        // Detect parse errors (browser-dependent). Many browsers put a <parsererror> element.
         const parserErrors = doc.getElementsByTagName('parsererror');
         if (parserErrors.length > 0) {
           info.innerHTML = `<span class="err">Parse error: ${parserErrors[0].textContent || 'invalid XML'}</span>`;
@@ -112,19 +111,11 @@
           return;
         }
 
-        // If no parsererror, show some info and serialized XML
         const root = doc.documentElement;
         const rootName = root ? root.nodeName : '—';
         const elementCount = doc.getElementsByTagName('*').length;
 
         info.innerHTML = `<span class="ok">Loaded: <strong>${f.name}</strong></span> — Root: <strong>${rootName}</strong>, Elements: <strong>${elementCount}</strong>`;
-
-        // Pretty-print by serializing; note this keeps original formatting minimal.
-        /*const serializer = new XMLSerializer();
-        const serialized = serializer.serializeToString(doc);
-        var xmlCoor;
-        output.textContent = serialized;*/
-
 
         if(doc.getElementsByTagName("gpx")[0].getElementsByTagName("rte").length > 0)
           xmlCoord = doc.getElementsByTagName("gpx")[0].getElementsByTagName("rte")[0].getElementsByTagName("rtept");
@@ -268,22 +259,16 @@
     }
 
     function calcBearing(phi1, lambda1, phi2, lambda2) {
-    const deltaLambda = lambda2 - lambda1;
+      const deltaLambda = lambda2 - lambda1;
 
-    // Suuntiman kaavan komponentit
-    const y = Math.sin(deltaLambda) * Math.cos(phi2);
-    const x = Math.cos(phi1) * Math.sin(phi2) - 
-              Math.sin(phi1) * Math.cos(phi2) * Math.cos(deltaLambda);
+      const y = Math.sin(deltaLambda) * Math.cos(phi2);
+      const x = Math.cos(phi1) * Math.sin(phi2) - 
+                Math.sin(phi1) * Math.cos(phi2) * Math.cos(deltaLambda);
 
-    // Lasketaan kulma radiaaneina (palauttaa välillä -PI ... PI)
-    const theta = Math.atan2(y, x);
+      const theta = Math.atan2(y, x);
 
-    // Tasoitetaan kulma positiiviseksi välille 0 ... 2*PI
-    const kaksiPiia = 2 * Math.PI;
-    const bearingRad = (theta + kaksiPiia) % kaksiPiia;
-
-    return bearingRad;
-  }
+      return theta;
+    }
 
   </script>
 </body>
