@@ -149,12 +149,7 @@ earthRInput.value = Math.round(6356752 / (1 - 0.00669438 * s * s));
         track.elem = drawPathAsSVG(convertToCartesian(xmlCoord), {divider: document.getElementById('mapWidth').value / 1000 * document.getElementById('mapScale').value / svgWidth});
         track.transX = svgWidth / 2;
         track.transY = document.getElementById('svgContainer').getAttribute('height') / 2;
-        track.bearingCorr = -calcBearing(
-          xmlCoord[0].getAttribute('lat') * Math.PI / 180, 
-          xmlCoord[0].getAttribute('lon') * Math.PI / 180, 
-          document.getElementById('poleLat').value * Math.PI / 180, 
-          document.getElementById('poleLon').value * Math.PI / 180
-        ) * 180 / Math.PI;
+        track.bearingCorr = -Android.declination(lat0, lon0);
         track.rotation = 0;
         track.scale = 1;
         track.name = f.name;
