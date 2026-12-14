@@ -6,11 +6,26 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>GPX to map</title>
   <style>
-    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;margin:24px}
-    label{display:block;margin-bottom:8px}
-    pre{background:#f6f8fa;padding:12px;border-radius:6px;overflow:auto}
-    .ok{color:green}
-    .err{color:#b00020}
+body { font-family: sans-serif; margin: 16px; background: #f4f6f5; color: #1d2521; }
+h1 { font-size: 1.3rem; color: #1f6f4a; margin: 24px 0 12px; }
+label { margin: 14px 0 6px; font-weight: 600; }
+
+input {
+  font: inherit; padding: 10px; border: 1px solid #c5cdc9;
+  border-radius: 8px; background: white; max-width: 100%; box-sizing: border-box;
+}
+input[type=number] { width: 9em; }
+input[type=file] { width: 100%; }
+input[type=color] { width: 56px; height: 44px; padding: 4px; }
+
+button, input::file-selector-button {
+  font: inherit; font-weight: 600; padding: 10px 16px; border: 0;
+  border-radius: 8px; background: #1f6f4a; color: white; margin-right: 10px;
+}
+button:active { background: #155036; }
+
+#svgContainer { max-width: 100%; height: auto; background: white; }
+#trackTable { display: block; overflow-x: auto; }
   </style>
 </head>
 <body>
