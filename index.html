@@ -56,7 +56,7 @@ button:active { background: #155036; }
   <h1>Result</h1>
   <div id="info" aria-live="polite" style="margin-top:16px"></div>
   <div><svg id="svgContainer" width="1500" height="1500" viewBox="0 0 1500 1500" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" style="border:1px solid black"></svg></div>
-  <button id="downloadSvgBtn" style="margin-top:12px;display:none">Download SVG</button>
+  <button id="showMapBtn">Show map</button>
   
 
 
@@ -284,7 +284,22 @@ button:active { background: #155036; }
 
       return theta;
     }
-
+document.getElementById('showMapBtn').addEventListener('click', () => {
+  const svg = document.getElementById('svgContainer');
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = svg.getAttribute('width');
+    c.height = svg.getAttribute('height');
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0);
+    Android.savePng(c.toDataURL('image/png').split(',')[1]);
+  };
+  img.src = 'data:image/svg+xml;charset=utf-8,' +
+    encodeURIComponent(new XMLSerializer().serializeToString(svg));
+});
   </script>
 </body>
 </html>
