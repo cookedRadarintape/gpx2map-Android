@@ -140,6 +140,10 @@ button:active { background: #155036; }
           info.innerHTML += `<br><span class="err">No <code>&lt;rtept&gt;</code> or <code>&lt;trkpt&gt;</code> elements found.</span>`;
           return;
         }
+        const lat0 = Number(xmlCoord[0].getAttribute('lat'));
+const lon0 = Number(xmlCoord[0].getAttribute('lon'));
+const s = Math.sin(lat0 * Math.PI / 180);
+earthRInput.value = Math.round(6356752 / (1 - 0.00669438 * s * s));
         var track = {};
         var svgWidth = document.getElementById('svgContainer').getAttribute('width');
         track.elem = drawPathAsSVG(convertToCartesian(xmlCoord), {divider: document.getElementById('mapWidth').value / 1000 * document.getElementById('mapScale').value / svgWidth});
