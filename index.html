@@ -5,26 +5,83 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>GPX to map</title>
   <style>
-body { font-family: sans-serif; margin: 16px; background: #f4f6f5; color: #1d2521; }
-h1 { font-size: 1.3rem; color: #1f6f4a; margin: 24px 0 12px; }
-label { margin: 14px 0 6px; font-weight: 600; }
+ :root {
+  color-scheme: light;
+  --md-sys-color-primary: #216b50;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #a7f2ce;
+  --md-sys-color-surface: #f5f7f5;
+  --md-sys-color-surface-container: #e9efeb;
+  --md-sys-color-on-surface: #19211d;
+  --md-sys-color-outline: #737d76;
+}
+* { box-sizing: border-box; }
+body {
+  font-family: Roboto, "Arial", sans-serif;
+  margin: 16px; background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+}
+h1 { font-size: 1.25rem; color: var(--md-sys-color-primary); margin: 24px 0 12px; }
+label { margin: 14px 0 6px; font-weight: 600; display: inline-block; }
 
 input {
   font: inherit; padding: 10px; border: 1px solid #c5cdc9;
-  border-radius: 8px; background: white; max-width: 100%; box-sizing: border-box;
+  border-radius: 12px; background: white; max-width: 100%;
 }
 input[type=number] { width: 9em; }
 input[type=file] { width: 100%; }
 input[type=color] { width: 56px; height: 44px; padding: 4px; }
-
 button, input::file-selector-button {
   font: inherit; font-weight: 600; padding: 10px 16px; border: 0;
-  border-radius: 8px; background: #1f6f4a; color: white; margin-right: 10px;
+  border-radius: 999px; background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary); margin: 8px 10px 8px 0;
 }
-button:active { background: #155036; }
-
+button:active { filter: brightness(.9); }
+button:focus-visible, input:focus-visible {
+  outline: 3px solid var(--md-sys-color-primary-container);
+  outline-offset: 2px;
+}
 #svgContainer { max-width: 100%; height: auto; background: white; }
-#trackTable { display: block; overflow-x: auto; }
+#trackTable {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: separate;
+  border-spacing: 8px 8px;
+  background: var(--md-sys-color-surface-container);
+  border-radius: 16px;
+  padding: 10px;
+}
+#trackTable th { text-align: left; white-space: nowrap; font-size: .9rem; }
+#trackTable td { vertical-align: middle; min-width: 155px; }
+#trackTable td:first-child { min-width: 150px; }
+.track-control {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 155px;
+  padding: 4px 2px;
+}
+.track-control input[type=number] { width: 100%; min-width: 100px; }
+.track-control input[type=range] {
+  display: block;
+  appearance: auto;
+  -webkit-appearance: auto;
+  width: 100%;
+  min-width: 140px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--md-sys-color-primary);
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+#svgContainer { border: 1px solid var(--md-sys-color-outline); border-radius: 8px; }
+@media (max-width: 600px) {
+  body { margin: 12px; }
+  #trackTable { font-size: 14px; }
+  .track-control { min-width: 130px; }
+}
   </style>
 </head>
 <body>
@@ -45,14 +102,16 @@ button:active { background: #155036; }
   <label for="file">Select a GPX file:</label>
   <input id="file" type="file" accept=".gpx,text/xml,application/xml"><br><br>
 
+  <p id="trackControlsHint" style="color:#5d665f">Load a GPX file to show its track controls and sliders.</p>
   <table id="trackTable">
     <tr><th>Name</th><th>Colour</th><th>Scale</th><th>Rotation</th><th>X Translation</th><th>Y Translation</th></tr>
   </table>
 
   <h1>Result</h1>
   <div id="info" aria-live="polite" style="margin-top:16px"></div>
-  <div><svg id="svgContainer" width="1500" height="1500" viewBox="0 0 1500 1500" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" style="border:1px solid black"></svg></div>
+  <div><svg id="svgContainer" width="1500" height="1500" viewBox="0 0 1500 1500" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg"></svg></div>
   <button id="showMapBtn">Show map</button>
+  <button id="downloadSvgBtn" style="display:none">Download SVG</button>
   
 
 
@@ -120,7 +179,6 @@ button:active { background: #155036; }
         const parserErrors = doc.getElementsByTagName('parsererror');
         if (parserErrors.length > 0) {
           info.innerHTML = `<span class="err">Parse error: ${parserErrors[0].textContent || 'invalid XML'}</span>`;
-          output.textContent = text;
           return;
         }
 
@@ -155,6 +213,7 @@ earthRInput.value = Math.round(6356752 / (1 - 0.00669438 * s * s));
         setTrackTransform(track);
         tracks.push(track);
 
+        document.getElementById('trackControlsHint').style.display = 'none';
         document.getElementById('trackTable').appendChild(tableRow = document.createElement('tr'));
         tableRow.appendChild(makeTrackTableCell(track.name, 'text', (ev) => {
           track.name = ev.target.value;
@@ -163,22 +222,22 @@ earthRInput.value = Math.round(6356752 / (1 - 0.00669438 * s * s));
           track.color = ev.target.value;
           track.elem.setAttribute('stroke', track.color);
         }));
-        tableRow.appendChild(makeTrackTableCell(track.scale, 'number', (ev) => {
-          track.scale = parseFloat(ev.target.value) || 1;
+        tableRow.appendChild(makeTrackTableCell(track.scale, 'number', (value) => {
+          track.scale = value;
           setTrackTransform(track);
-        }));
-        tableRow.appendChild(makeTrackTableCell(track.rotation, 'number', (ev) => {
-          track.rotation = parseFloat(ev.target.value) || 0;
+        }, { min: 0.01, max: 10, step: 0.01, label: 'Scale' }));
+        tableRow.appendChild(makeTrackTableCell(track.rotation, 'number', (value) => {
+          track.rotation = value;
           setTrackTransform(track);
-        }));
-        tableRow.appendChild(makeTrackTableCell(track.transX, 'number', (ev) => {
-          track.transX = parseFloat(ev.target.value) || 0;
+        }, { min: -180, max: 180, step: 1, label: 'Rotation (°)' }));
+        tableRow.appendChild(makeTrackTableCell(track.transX, 'number', (value) => {
+          track.transX = value;
           setTrackTransform(track);
-        }));
-        tableRow.appendChild(makeTrackTableCell(track.transY, 'number', (ev) => {
-          track.transY = parseFloat(ev.target.value) || 0;
+        }, { min: -1500, max: 3000, step: 1, label: 'X position' }));
+        tableRow.appendChild(makeTrackTableCell(track.transY, 'number', (value) => {
+          track.transY = value;
           setTrackTransform(track);
-        }));
+        }, { min: -1500, max: 3000, step: 1, label: 'Y position' }));
       };
 
       reader.onerror = () => {
@@ -192,13 +251,56 @@ earthRInput.value = Math.round(6356752 / (1 - 0.00669438 * s * s));
       track.elem.setAttribute('transform', `translate(${track.transX}, ${track.transY}) rotate(${track.rotation + track.bearingCorr}) scale(${track.scale})`);
     }
 
-    function makeTrackTableCell(value, inputType,onchange) {
+    function makeTrackTableCell(value, inputType, onChange, sliderOptions = null) {
       const td = document.createElement('td');
-      const input = document.createElement('input');
-      input.value = value;
-      input.type = inputType;
-      input.addEventListener('change', onchange);
-      td.appendChild(input);
+
+      // Name and colour keep their original single-control behaviour.
+      if (!sliderOptions) {
+        const input = document.createElement('input');
+        input.value = value;
+        input.type = inputType;
+        input.addEventListener('change', onChange);
+        td.appendChild(input);
+        return td;
+      }
+
+      // Numeric field + range slider stay synchronised.
+      const wrapper = document.createElement('div');
+      wrapper.className = 'track-control';
+
+      const numberInput = document.createElement('input');
+      numberInput.type = 'number';
+      numberInput.value = value;
+      numberInput.min = sliderOptions.min;
+      numberInput.max = sliderOptions.max;
+      numberInput.step = sliderOptions.step;
+      numberInput.setAttribute('aria-label', sliderOptions.label);
+
+      const rangeInput = document.createElement('input');
+      rangeInput.type = 'range';
+      rangeInput.min = sliderOptions.min;
+      rangeInput.max = sliderOptions.max;
+      rangeInput.step = sliderOptions.step;
+      rangeInput.value = Math.min(sliderOptions.max, Math.max(sliderOptions.min, Number(value)));
+      rangeInput.setAttribute('aria-label', sliderOptions.label + ' slider');
+
+      const update = (rawValue, source) => {
+        let nextValue = Number(rawValue);
+        if (!Number.isFinite(nextValue)) return;
+        nextValue = Math.min(sliderOptions.max, Math.max(sliderOptions.min, nextValue));
+        numberInput.value = nextValue;
+        rangeInput.value = nextValue;
+        onChange(nextValue);
+      };
+
+      // "input" fires continuously while the user drags the slider.
+      rangeInput.addEventListener('input', () => update(rangeInput.value, 'range'));
+      numberInput.addEventListener('input', () => update(numberInput.value, 'number'));
+      numberInput.addEventListener('change', () => update(numberInput.value, 'number'));
+
+      wrapper.appendChild(numberInput);
+      wrapper.appendChild(rangeInput);
+      td.appendChild(wrapper);
       return td;
     }
 
