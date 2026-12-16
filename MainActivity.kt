@@ -47,12 +47,17 @@ import androidx.compose.ui.unit.dp
 import org.xmlpull.v1.XmlPullParser
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import java.util.Locale
 import kotlin.math.*
 
 data class Pt(val lat: Double, val lon: Double)
 data class Tr(val tx: Float = 0f, val ty: Float = 0f, val rot: Float = 0f, val s: Float = 1f)
 
 val TRACK_COLORS = listOf(Color.Blue, Color.Red, Color.Magenta, Color(0xFF008000))
+
+// accepts both "1.5" and "1,5"
+fun num(s: String): Float? = s.replace(',', '.').toFloatOrNull()
+fun fmt(v: Float): String = String.format(Locale.US, "%.2f", v)
 
 fun parseGpx(input: InputStream): List<Pt> {
     val p = Xml.newPullParser()
@@ -148,6 +153,19 @@ fun Screen() {
     var semi by remember { mutableStateOf(0) }
     var semiO by remember { mutableStateOf(Offset.Zero) }
     var semiM by remember { mutableStateOf(Offset.Zero) }
+    // manual alignment boxes
+    var xStr by remember { mutableStateOf("0") }
+    var yStr by remember { mutableStateOf("0") }
+    var rotStr by remember { mutableStateOf("0") }
+    var sclStr by remember { mutableStateOf("1") }
+
+    // keep the boxes in step with gestures / semi auto changes, without fighting the typing
+    LaunchedEffect(tr) {
+        if (abs((num(xStr) ?: Float.NaN) - tr.tx) > 0.005f) xStr = fmt(tr.tx)
+        if (abs((num(yStr) ?: Float.NaN) - tr.ty) > 0.005f) yStr = fmt(tr.ty)
+        if (abs((num(rotStr) ?: Float.NaN) - tr.rot) > 0.005f) rotStr = fmt(tr.rot)
+        if (abs((num(sclStr) ?: Float.NaN) - tr.s) > 0.0005f) sclStr = String.format(Locale.US, "%.4f", tr.s)
+    }
 
     val meters = remember(points) { if (points.size > 1) projectToMeters(points) else emptyList() }
     val corr = remember(points) {
@@ -156,14 +174,14 @@ fun Screen() {
         } ?: 0f
     }
     val mPerPx = bitmap?.let { b ->
-        val w = widthMm.toFloatOrNull()
-        val d = scaleDen.toFloatOrNull()
+        val w = num(widthMm)
+        val d = num(scaleDen)
         if (w != null && d != null && w > 0 && d > 0) w / 1000f * d / b.width else null
     }
     val track = mPerPx?.let { k -> meters.map { it / k } } ?: emptyList()
     val color = TRACK_COLORS[colorIdx % TRACK_COLORS.size]
-    val strokeW = (strokeStr.toFloatOrNull() ?: 4f).coerceAtLeast(0.5f)
-    val alpha = (opacityStr.toFloatOrNull() ?: 100f).coerceIn(0f, 100f) / 100f
+    val strokeW = (num(strokeStr) ?: 4f).coerceAtLeast(0.5f)
+    val alpha = (num(opacityStr) ?: 100f).coerceIn(0f, 100f) / 100f
 
     val pickGpx = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) try {
@@ -197,6 +215,8 @@ fun Screen() {
         }
     }
 
+    val dec = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { pickImage.launch(arrayOf("image/*")) }) { Text("Map") }
@@ -210,15 +230,27 @@ fun Screen() {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(widthMm, { widthMm = it }, Modifier.weight(1f), singleLine = true,
-                label = { Text("Map width (mm)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                label = { Text("Map width (mm)") }, keyboardOptions = dec)
             OutlinedTextField(scaleDen, { scaleDen = it }, Modifier.weight(1f), singleLine = true,
-                label = { Text("Scale 1:") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                label = { Text("Scale 1:") }, keyboardOptions = dec)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(strokeStr, { strokeStr = it }, Modifier.weight(1f), singleLine = true,
-                label = { Text("Stroke width") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                label = { Text("Stroke width") }, keyboardOptions = dec)
             OutlinedTextField(opacityStr, { opacityStr = it }, Modifier.weight(1f), singleLine = true,
-                label = { Text("Opacity (%)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                label = { Text("Opacity (%)") }, keyboardOptions = dec)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(xStr, { xStr = it; num(it)?.let { v -> tr = tr.copy(tx = v) } },
+                Modifier.weight(1f), singleLine = true, label = { Text("X") }, keyboardOptions = dec)
+            OutlinedTextField(yStr, { yStr = it; num(it)?.let { v -> tr = tr.copy(ty = v) } },
+                Modifier.weight(1f), singleLine = true, label = { Text("Y") }, keyboardOptions = dec)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(rotStr, { rotStr = it; num(it)?.let { v -> tr = tr.copy(rot = v) } },
+                Modifier.weight(1f), singleLine = true, label = { Text("Rotation") }, keyboardOptions = dec)
+            OutlinedTextField(sclStr, { sclStr = it; num(it)?.takeIf { v -> v > 0f }?.let { v -> tr = tr.copy(s = v) } },
+                Modifier.weight(1f), singleLine = true, label = { Text("Scale") }, keyboardOptions = dec)
         }
         error?.let { Text(it, color = Color.Red) }
         when (semi) {
